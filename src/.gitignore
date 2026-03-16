@@ -1,0 +1,14 @@
+src/chrome_driver/
+
+# Ambiente
+.env
+src/.env
+
+# Cache Python
+__pycache__/
+*.pyc
+
+# Logs
+src/log/
+*.txt
+*.log
