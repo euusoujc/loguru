@@ -1,15 +1,15 @@
-#%%
+# %%
 from selenium import webdriver
 from selenium.webdriver.chrome.service import Service
+from webdriver_manager.chrome import ChromeDriverManager
 
-caminho_driver = r"C:\Users\julcs\Desktop\Estudos\Pipeline Sabrina\src\chrome_driver\chromedriver-win64\chromedriver.exe" # Versão 146
 
-def abrir_chrome():
+def abrir_chrome() -> webdriver.Chrome:
     options = webdriver.ChromeOptions()
     options.add_argument("--disable-blink-features=AutomationControlled")
     options.add_experimental_option("excludeSwitches", ["enable-automation"])
     options.add_experimental_option("useAutomationExtension", False)
- 
-    service = Service(caminho_driver)
+
+    service = Service(ChromeDriverManager().install())
     driver = webdriver.Chrome(service=service, options=options)
     return driver
