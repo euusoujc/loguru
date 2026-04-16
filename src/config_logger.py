@@ -1,23 +1,23 @@
-# %%
 import sys
 from loguru import logger
 from datetime import datetime
 
 
-def configurar_logger(caminho, nome, modo: str):
+def configurar_logger(caminho: str, nome: str, modo: str = "w") -> None:
     logger.remove()
 
     data_hoje = datetime.now().strftime("%d-%m-%Y")
     arquivo = f"{caminho}/{nome}_{data_hoje}.log"
+
     logger.add(
         sink=arquivo,
-        format="{time:DD:HH:mm} | {level.icon} | {level:<8} |{message}",
+        format="{time:DD/MM/YYYY HH:mm:ss} | {level.icon} | {level:<8} | {message}",
         encoding="utf-8",
-        colorize=True,
+        colorize=False,
         mode=modo,
         retention="5 days",
         backtrace=True,
-        diagnose=True
+        diagnose=True,
     )
 
     logger.add(

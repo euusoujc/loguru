@@ -1,63 +1,39 @@
-# %%
-from loguru import logger
-from selenium.webdriver.common.by import By
-from selenium.webdriver.support.wait import WebDriverWait
-from selenium.webdriver.common.action_chains import ActionChains
-from selenium.webdriver.support import expected_conditions as EC
-
-from chrome import abrir_chrome
 from config_logger import configurar_logger
+from api import buscar_cotacao, buscar_btc, MOEDAS
+from relatorio import preparar_dataframe, preparar_comparativo, calcular_resumo
+from loguru import logger
+from datetime import date, timedelta
 
-# %%
-chrome = abrir_chrome()
-# configurar_logger(caminho_logger=r"C:\Users\julcs\Desktop\Estudos\Pipeline Sabrina\src\log\log.txt")
-configurar_logger(caminho=r"C:\Estudos\loguru\src\log",
-                  nome="RPA Estudo", modo="w")
-# %%
-try:
-    logger.info("Abrindo chrome...")
-    chrome.get("https://www.youtube.com/watch?v=7uEp74EuZSk")
-    chrome.maximize_window()
-except Exception as e:
-    logger.error(f"Erro ao abrir chrome: {e}")
 
-# %%
-try:
-    logger.info("Iniciando vídeo...")
-    play = WebDriverWait(chrome, 10).until(
-        EC.element_to_be_clickable((By.CSS_SELECTOR, "button.ytp-play-button")))
-    play.click()
-except Exception as e:
-    logger.error(f'Erro ao dar play: {e}')
-    chrome.quit()
+def main():
+    configurar_logger(caminho="logs", nome="cotacoes")
+    logger.info("Aplicação iniciada")
 
-try:
-    logger.info("Colocando em full screen...")
-    player = chrome.find_element(By.CSS_SELECTOR, ".html5-video-player")
-    ActionChains(chrome).move_to_element(player).perform()
+    data_fim = date.today()
+    data_inicio = data_fim - timedelta(days=30)
 
-    full = WebDriverWait(chrome, 10).until(
-        EC.element_to_be_clickable((By.CSS_SELECTOR, ".ytp-fullscreen-button")))
-    full.click()
-except Exception as e:
-    logger.error(f'Erro: {e}')
-    raise
+    di = data_inicio.strftime("%m-%d-%Y")
+    df_ = data_fim.strftime("%m-%d-%Y")
 
-try:
-    logger.info("Alterando para maior qualidade...")
-    ActionChains(chrome).move_to_element(player).perform()
+    dataframes = {}
 
-    settings = WebDriverWait(chrome, 10).until(
-        EC.element_to_be_clickable((By.CSS_SELECTOR, ".ytp-settings-button")))
-    settings.click()
+    for nome, codigo in MOEDAS.items():
+        dados = buscar_cotacao(codigo, di, df_)
+        if dados:
+            dataframes[nome] = preparar_dataframe(dados, fonte="bcb")
 
-    # 3 - Clica em Qualidade
-    qualidade = WebDriverWait(chrome, 10).until(EC.element_to_be_clickable(
-        (By.XPATH, "//div[contains(text(),'Qualidade')]")))
-    qualidade.click()
+    dados_btc = buscar_btc(di, df_)
+    if dados_btc:
+        dataframes["BTC"] = preparar_dataframe(dados_btc, fonte="coingecko")
 
-    opcao = WebDriverWait(chrome, 10).until(EC.element_to_be_clickable(
-        (By.XPATH, "//span[contains(text(),'1080')]")))
-    opcao.click()
-except Exception as e:
-    logger.error(f'Erro ao selecionar qualidade: {e}')
+    if not dataframes:
+        logger.warning("Nenhum dado retornado")
+        return
+
+    comparativo = preparar_comparativo(dataframes)
+    logger.success(f"Comparativo gerado com {len(comparativo)} registros")
+    logger.info(f"\n{comparativo.tail()}")
+
+
+if __name__ == "__main__":
+    main()
